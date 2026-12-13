@@ -421,7 +421,7 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Fotos *',
+                      'Fotos hinzufügen *',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
