@@ -493,18 +493,17 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Titel *',
+                  labelText: 'Titel',
                   hintText: 'z. B. Feldkreuz Dorfstraße',
                   prefixIcon: Icon(Icons.title),
                 ),
                 textCapitalization: TextCapitalization.sentences,
-                validator: _required,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _type,
                 decoration: const InputDecoration(
-                  labelText: 'Kreuztyp *',
+                  labelText: 'Kreuztyp',
                   prefixIcon: Icon(Icons.account_balance_outlined),
                 ),
                 items: crossTypes
@@ -514,24 +513,21 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
                     )
                     .toList(),
                 onChanged: (value) => setState(() => _type = value),
-                validator: (value) =>
-                    value == null ? 'Bitte wähle einen Kreuztyp.' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _municipalityController,
                 decoration: const InputDecoration(
-                  labelText: 'Gemeinde *',
+                  labelText: 'Gemeinde',
                   prefixIcon: Icon(Icons.location_city_outlined),
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: _required,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 initialValue: _conditionId,
                 decoration: const InputDecoration(
-                  labelText: 'Zustand *',
+                  labelText: 'Zustand',
                   prefixIcon: Icon(Icons.health_and_safety_outlined),
                 ),
                 items: conditions
@@ -543,8 +539,6 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
                     )
                     .toList(),
                 onChanged: (value) => setState(() => _conditionId = value),
-                validator: (value) =>
-                    value == null ? 'Bitte wähle den Zustand.' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -789,9 +783,6 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
       ),
     );
   }
-
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'Pflichtfeld' : null;
 
   String? _validateConstructionYear(String? value) {
     final yearText = value?.trim() ?? '';

@@ -390,6 +390,48 @@ void main() {
     },
   );
 
+  test(
+    'saves blank monument details without adding an empty municipality',
+    () async {
+      final condition = (await repository.getConditions()).first;
+      final user = (await repository.getUsers()).single;
+
+      final crossId = await repository.saveCross(
+        title: '',
+        description: '',
+        type: '',
+        municipality: '',
+        conditionId: condition.id,
+        latitude: 48,
+        longitude: 11,
+        userId: user.id,
+        photos: const [CrossPhoto(photoPath: '/photos/optional-details.jpg')],
+        constructionYear: null,
+        material: null,
+        inscription: null,
+        caretaker: null,
+        notes: null,
+        lastRenovatedAt: null,
+        altitude: null,
+        gpsAccuracy: null,
+        documents: const [],
+      );
+
+      final cross = (await repository.getCross(crossId))!;
+      expect(cross.title, isEmpty);
+      expect(cross.type, isEmpty);
+      expect(cross.municipality, isEmpty);
+      expect(
+        await database.query(
+          'Municipalities',
+          where: 'name = ?',
+          whereArgs: [''],
+        ),
+        isEmpty,
+      );
+    },
+  );
+
   test('protects the last administrator from demotion or deletion', () async {
     final administrator = (await repository.getUsers()).single;
 

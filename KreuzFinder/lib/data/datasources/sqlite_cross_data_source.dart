@@ -804,26 +804,31 @@ class SqliteCrossDataSource implements CrossLocalDataSource {
     final db = await _database.database;
     final now = DateTime.now().toIso8601String();
     return db.transaction((transaction) async {
-      await transaction.insert('Municipalities', {
-        'name': municipality.trim(),
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      final municipalityRows = await transaction.query(
-        'Municipalities',
-        columns: ['id'],
-        where: 'name = ? COLLATE NOCASE',
-        whereArgs: [municipality.trim()],
-        limit: 1,
-      );
-      if (municipalityRows.isEmpty) {
-        throw StateError('Die Gemeinde konnte nicht gespeichert werden.');
+      final municipalityName = municipality.trim();
+      int? municipalityId;
+      if (municipalityName.isNotEmpty) {
+        await transaction.insert('Municipalities', {
+          'name': municipalityName,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        final municipalityRows = await transaction.query(
+          'Municipalities',
+          columns: ['id'],
+          where: 'name = ? COLLATE NOCASE',
+          whereArgs: [municipalityName],
+          limit: 1,
+        );
+        if (municipalityRows.isEmpty) {
+          throw StateError('Die Gemeinde konnte nicht gespeichert werden.');
+        }
+        municipalityId = municipalityRows.first['id'] as int;
       }
       final values = {
         'title': title.trim(),
         'description': description.trim(),
         'notes': notes?.trim() ?? '',
         'type': type,
-        'municipality': municipality.trim(),
-        'municipalityId': municipalityRows.first['id'],
+        'municipality': municipalityName,
+        'municipalityId': municipalityId,
         'conditionId': conditionId,
         'latitude': latitude,
         'longitude': longitude,

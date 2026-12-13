@@ -397,9 +397,6 @@ class AppController extends ChangeNotifier {
   }) async {
     final user = currentUser;
     if (user == null) throw StateError('Bitte melde dich zuerst an.');
-    if (title.trim().isEmpty || type.isEmpty || municipality.trim().isEmpty) {
-      throw ArgumentError('Titel, Kreuztyp und Gemeinde sind erforderlich.');
-    }
     if (latitude < -90 ||
         latitude > 90 ||
         longitude < -180 ||

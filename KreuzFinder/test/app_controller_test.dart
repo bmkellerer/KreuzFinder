@@ -119,6 +119,24 @@ void main() {
     expect(repository.savedCrosses, 0);
   });
 
+  test('saves a cross when monument details are blank', () async {
+    await controller.load();
+    await controller.signIn(owner.username, 'Test1234');
+
+    await controller.saveCross(
+      title: '',
+      description: '',
+      type: '',
+      municipality: '',
+      conditionId: condition.id,
+      latitude: 48,
+      longitude: 11,
+      photos: const [CrossPhoto(photoPath: '/photos/test.jpg')],
+    );
+
+    expect(repository.savedCrosses, 1);
+  });
+
   test('calculates the distance in meters between GPS coordinates', () async {
     await controller.load();
     final meters = controller.distanceTo(
