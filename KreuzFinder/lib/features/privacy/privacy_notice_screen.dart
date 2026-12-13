@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../state/providers.dart';
 
-const privacyNoticeVersion = '1.2';
+const privacyNoticeVersion = '1.3';
 
 class PrivacyNoticeScreen extends ConsumerStatefulWidget {
   const PrivacyNoticeScreen({super.key, this.previewOnly = false});
@@ -144,7 +144,7 @@ class PrivacyNoticeDocument extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       Text(
-        'Stand: 12. Dezember 2026 · Version $privacyNoticeVersion',
+        'Stand: 13. Dezember 2026 · Version $privacyNoticeVersion',
         style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 20),
@@ -178,7 +178,10 @@ class PrivacyNoticeDocument extends StatelessWidget {
             'deiner manuellen Synchronisierung an das konfigurierte Supabase-'
             'Projekt übertragen. Dabei werden Kreuz-Stammdaten, Standort, '
             'Zustand, Eigentümerkennung und Änderungszeitpunkt gespeichert. '
-            'Fotos und Dokumente bleiben vorerst lokal. Vor der ersten '
+            'Fotos und Dokumente bleiben grundsätzlich lokal. Wenn du einer '
+            'KI-Auswertung zustimmst, werden ausgewählte Fotos zur Analyse an '
+            'Google Gemini übermittelt; sie werden dabei nicht in der App '
+            'synchronisiert. Vor der ersten '
             'Synchronisierung werden vorhandene lokale Einträge dem angemeldeten '
             'Administrator zugeordnet. Ohne manuelle Synchronisierung bleiben '
             'Kreuzdaten ebenfalls lokal. Wenn die '
@@ -208,7 +211,14 @@ class PrivacyNoticeDocument extends StatelessWidget {
         body:
             'Fotos und Dokumente werden erst nach deiner Auswahl gespeichert. '
             'GPS-Informationen oder andere Metadaten in Dateien können dabei '
-            'enthalten sein. Exporte, Downloads, geteilte Dateien und QR-Links '
+            'enthalten sein. Bei einer bestätigten KI-Auswertung werden die '
+            'ausgewählten Fotos an Google Gemini übermittelt. EXIF-GPS-'
+            'Koordinaten werden, wenn vorhanden, getrennt davon an OpenStreetMap '
+            'Nominatim gesendet, um eine Gemeinde zu ermitteln. Nominatim erhält '
+            'keine Fotos. Google und OpenStreetMap verarbeiten die übermittelten '
+            'Daten nach ihren eigenen Datenschutzbedingungen. KI-Vorschläge '
+            'können falsch sein und sollten geprüft werden. Exporte, Downloads, '
+            'geteilte Dateien und QR-Links '
             'verlassen den lokalen App-Speicher, wenn du sie selbst speicherst '
             'oder teilst. Prüfe vor einer Weitergabe, welche Angaben darin '
             'enthalten sind.',

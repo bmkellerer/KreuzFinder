@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "exifr": "npm:exifr@7.1.3"
+  }
+}

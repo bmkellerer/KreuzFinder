@@ -30,16 +30,12 @@ class WebPhotoStorageService implements PhotoStorageService {
 
   @override
   Future<List<XFile>> pickFromGallery() {
-    return _picker.pickMultiImage(imageQuality: 88, maxWidth: 2400);
+    return _picker.pickMultiImage();
   }
 
   @override
   Future<XFile?> takePhoto() {
-    return _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 88,
-      maxWidth: 2400,
-    );
+    return _picker.pickImage(source: ImageSource.camera);
   }
 
   @override

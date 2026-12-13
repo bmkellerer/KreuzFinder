@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,6 +12,7 @@ import '../domain/entities/app_user.dart';
 import '../domain/entities/condition.dart';
 import '../domain/entities/cross_document.dart';
 import '../domain/entities/cross_photo.dart';
+import '../domain/entities/cross_photo_analysis_suggestion.dart';
 import '../domain/entities/cross_record.dart';
 import '../domain/entities/history_entry.dart';
 import '../domain/entities/municipality.dart';
@@ -514,6 +517,83 @@ class AppController extends ChangeNotifier {
         'entfernte Dokumentdatei(en) konnten nicht gelöscht werden.',
       );
     }
+  }
+
+  Future<CrossPhotoAnalysisSuggestion> analyzeCrossPhotos(
+    List<XFile> images,
+  ) async {
+    if (images.isEmpty) {
+      throw ArgumentError.value(images, 'images', 'Darf nicht leer sein.');
+    }
+    final client = supabaseClient;
+    if (client == null) {
+      throw StateError('Die KI-Auswertung benötigt eine Supabase-Verbindung.');
+    }
+
+    const maxImagesPerRequest = 5;
+    const maxBytesPerRequest = 8 * 1024 * 1024;
+    final results = <CrossPhotoAnalysisSuggestion>[];
+    var pendingImages = <Map<String, String>>[];
+    var pendingBytes = 0;
+
+    Future<void> sendPendingImages() async {
+      if (pendingImages.isEmpty) return;
+      final response = await client.functions.invoke(
+        'analyze-cross-photos',
+        body: {'images': pendingImages},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError('Die KI-Auswertung ist fehlgeschlagen.');
+      }
+      final data = response.data;
+      if (data is! Map) {
+        throw const FormatException('Ungültige Antwort der Fotoanalyse.');
+      }
+      results.add(
+        CrossPhotoAnalysisSuggestion.fromJson(Map<String, dynamic>.from(data)),
+      );
+      pendingImages = [];
+      pendingBytes = 0;
+    }
+
+    for (final image in images) {
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) {
+        throw StateError('Ein ausgewähltes Foto ist leer.');
+      }
+      if (bytes.length > maxBytesPerRequest) {
+        throw StateError(
+          'Ein Foto ist zu groß für die KI-Auswertung. '
+          'Wähle ein kleineres Bild aus.',
+        );
+      }
+      if (pendingImages.length == maxImagesPerRequest ||
+          pendingBytes + bytes.length > maxBytesPerRequest) {
+        await sendPendingImages();
+      }
+      pendingImages.add({
+        'mimeType': _photoMimeType(image),
+        'base64': base64Encode(bytes),
+      });
+      pendingBytes += bytes.length;
+    }
+    await sendPendingImages();
+    return CrossPhotoAnalysisSuggestion.combine(results);
+  }
+
+  String _photoMimeType(XFile image) {
+    final mimeType = image.mimeType?.toLowerCase();
+    if (mimeType == 'image/jpg') return 'image/jpeg';
+    if (mimeType != null && mimeType.startsWith('image/')) return mimeType;
+    final extension = image.name.split('.').last.toLowerCase();
+    return switch (extension) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      'heif' => 'image/heif',
+      _ => throw StateError('Das Bildformat kann nicht analysiert werden.'),
+    };
   }
 
   Future<void> deleteCross(CrossRecord cross) async {

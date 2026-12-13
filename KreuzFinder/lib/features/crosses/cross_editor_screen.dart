@@ -44,6 +44,7 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
   int? _conditionId;
   DateTime? _lastRenovatedAt;
   bool _isLocating = false;
+  bool _isAnalyzingPhotos = false;
   bool _isSaving = false;
   bool _allowPop = false;
 
@@ -140,6 +141,19 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
     final storage = ref.read(appControllerProvider).photoStorage;
     try {
       final images = await storage.pickFromGallery();
+      await _addPickedImages(images);
+    } catch (error) {
+      if (mounted) {
+        setState(() {});
+        _showMessage(_cleanError(error));
+      }
+    }
+  }
+
+  Future<void> _addPickedImages(List<XFile> images) async {
+    if (images.isEmpty) return;
+    final storage = ref.read(appControllerProvider).photoStorage;
+    try {
       for (final image in images) {
         final path = await storage.saveImage(image);
         _newPhotoPaths.add(path);
@@ -151,7 +165,9 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
         setState(() {});
         _showMessage(_cleanError(error));
       }
+      return;
     }
+    if (mounted) await _analyzePhotos(images);
   }
 
   Future<void> _takePhoto() async {
@@ -159,17 +175,93 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
     try {
       final image = await storage.takePhoto();
       if (image == null) return;
-      final path = await storage.saveImage(image);
-      _newPhotoPaths.add(path);
-      if (mounted) {
-        setState(
-          () => _photos.add(
-            CrossPhoto(photoPath: path, isPrimary: _photos.isEmpty),
-          ),
-        );
-      }
+      await _addPickedImages([image]);
     } catch (error) {
       if (mounted) _showMessage(_cleanError(error));
+    }
+  }
+
+  Future<void> _analyzePhotos(List<XFile> images) async {
+    if (images.isEmpty ||
+        _isAnalyzingPhotos ||
+        (_type?.trim().isNotEmpty == true &&
+            _municipalityController.text.trim().isNotEmpty &&
+            _material != null)) {
+      return;
+    }
+    setState(() => _isAnalyzingPhotos = true);
+    try {
+      final shouldAnalyze = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Fotos mit KI analysieren?'),
+          content: const Text(
+            'Die ausgewählten Fotos werden an Google Gemini gesendet. '
+            'Enthaltene GPS-Koordinaten werden an OpenStreetMap Nominatim '
+            'übermittelt, um die Gemeinde zu ermitteln. Die KI-Vorschläge '
+            'werden nur in leere Felder eingetragen und können danach geprüft '
+            'und geändert werden.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Nicht analysieren'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Analysieren'),
+            ),
+          ],
+        ),
+      );
+      if (shouldAnalyze != true || !mounted) return;
+
+      final suggestion = await ref
+          .read(appControllerProvider)
+          .analyzeCrossPhotos(images);
+      if (!mounted) return;
+      final updatedFields = <String>[];
+      setState(() {
+        if (_type?.trim().isNotEmpty != true &&
+            suggestion.crossType != null &&
+            suggestion.crossTypeConfidence >= 0.7) {
+          _type = suggestion.crossType;
+          updatedFields.add('Kreuztyp');
+        }
+        if (_municipalityController.text.trim().isEmpty &&
+            suggestion.municipality != null) {
+          _municipalityController.text = suggestion.municipality!;
+          updatedFields.add('Gemeinde');
+        }
+        if (_material == null &&
+            suggestion.material != null &&
+            suggestion.materialConfidence >= 0.7) {
+          _material = suggestion.material;
+          updatedFields.add('Material');
+        }
+      });
+      final messages = <String>[];
+      if (updatedFields.isNotEmpty) {
+        messages.add(
+          'Vorschläge für ${updatedFields.join(', ')} eingetragen. '
+          'Bitte prüfe sie vor dem Speichern.',
+        );
+        if (updatedFields.contains('Gemeinde')) {
+          messages.add('Quelle: © OpenStreetMap-Mitwirkende.');
+        }
+      } else if (suggestion.warnings.isEmpty) {
+        messages.add(
+          'Keine neuen sicheren Vorschläge; vorhandene Angaben wurden beibehalten.',
+        );
+      }
+      messages.addAll(suggestion.warnings);
+      if (messages.isNotEmpty) _showMessage(messages.join(' '));
+    } catch (error) {
+      if (mounted) {
+        _showMessage('KI-Auswertung fehlgeschlagen: ${_cleanError(error)}');
+      }
+    } finally {
+      if (mounted) setState(() => _isAnalyzingPhotos = false);
     }
   }
 
@@ -214,6 +306,7 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
             isPrimary: _photos[index].isPrimary,
           );
         });
+        await _analyzePhotos([image]);
       }
     } catch (error) {
       if (mounted) _showMessage(_cleanError(error));
@@ -427,13 +520,13 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
                   ),
                   IconButton.filledTonal(
                     tooltip: 'Foto aufnehmen',
-                    onPressed: _takePhoto,
+                    onPressed: _isAnalyzingPhotos ? null : _takePhoto,
                     icon: const Icon(Icons.camera_alt_outlined),
                   ),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
                     tooltip: 'Aus Galerie wählen',
-                    onPressed: _addFromGallery,
+                    onPressed: _isAnalyzingPhotos ? null : _addFromGallery,
                     icon: const Icon(Icons.photo_library_outlined),
                   ),
                 ],
@@ -442,6 +535,12 @@ class _CrossEditorScreenState extends ConsumerState<CrossEditorScreen> {
                 'Mindestens ein Foto. Über den Griff kannst du die Reihenfolge ändern.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (_isAnalyzingPhotos) ...[
+                const SizedBox(height: 8),
+                const LinearProgressIndicator(),
+                const SizedBox(height: 8),
+                const Text('Fotos werden mit KI ausgewertet ...'),
+              ],
               const SizedBox(height: 10),
               if (_photos.isEmpty)
                 Container(
