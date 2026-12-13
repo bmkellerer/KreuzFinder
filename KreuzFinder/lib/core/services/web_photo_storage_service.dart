@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import 'photo_image_compressor.dart';
 import 'photo_storage_service.dart';
 
 class WebPhotoStorageService implements PhotoStorageService {
@@ -40,7 +41,16 @@ class WebPhotoStorageService implements PhotoStorageService {
 
   @override
   Future<String> saveImage(XFile image) async {
+    final originalBytes = await image.readAsBytes();
+    final mimeType = image.mimeType?.toLowerCase();
     final extension = p.extension(image.name).toLowerCase();
+    final isJpeg =
+        mimeType == 'image/jpeg' ||
+        mimeType == 'image/jpg' ||
+        (mimeType == null && (extension == '.jpg' || extension == '.jpeg'));
+    final storedBytes = isJpeg
+        ? compressJpegForStorage(originalBytes)
+        : originalBytes;
     final safeExtension = RegExp(r'^\.[a-z0-9]{1,5}$').hasMatch(extension)
         ? extension
         : '.jpg';
@@ -55,9 +65,7 @@ class WebPhotoStorageService implements PhotoStorageService {
     final key = '${_uuid.v4()}_$timestamp$safeExtension';
     final database = await _openDatabase;
     final transaction = database.transaction(_storeName, idbModeReadWrite);
-    await transaction
-        .objectStore(_storeName)
-        .put(await image.readAsBytes(), key);
+    await transaction.objectStore(_storeName).put(storedBytes, key);
     await transaction.completed;
     return key;
   }

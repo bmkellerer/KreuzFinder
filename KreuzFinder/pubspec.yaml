@@ -33,6 +33,7 @@ dependencies:
   flutter_riverpod: 2.6.1
   crypto: ^3.0.6
   supabase_flutter: ^2.18.5
+  image: ^4.13.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
