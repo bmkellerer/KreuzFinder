@@ -78,7 +78,7 @@ Gerät oder Emulator. iOS-Builds benötigen macOS und Xcode.
 
 Supabase stellt für dieses Projekt das Backend bereit, hostet aber nicht die
 Flutter-Weboberfläche. Für eine öffentliche Web-Adresse kann der Web-Build
-manuell bei Netlify veröffentlicht werden. Die Datei `web/_redirects` sorgt
+manuell oder automatisch bei Netlify veröffentlicht werden. Die Datei `web/_redirects` sorgt
 dafür, dass direkte App-Routen wie `/cross/123` auf die Flutter-App
 zurückgeführt werden.
 
@@ -101,12 +101,29 @@ zurückgeführt werden.
    `build/web/` in den Drop-Bereich. Damit wird die bestehende Site aktualisiert.
    Der allgemeine [Netlify Drop](https://app.netlify.com/drop) kann stattdessen
    eine neue Site anlegen.
-https://simple-website-8e1467.netlify.app/3. Trage die Site-Adresse in Supabase unter **Authentication → URL
+3. Trage die Site-Adresse in Supabase unter **Authentication → URL
    Configuration** als **Site URL** und erlaubte **Redirect URL** ein.
 
 Wenn sich der Netlify-Site-Name ändert, passe `$siteName` in
 `build_web.ps1` an, erstelle den Build erneut und veröffentliche den Inhalt von
 `build/web/`, damit die QR-Links auf die richtige Adresse zeigen.
+
+### Automatische Deploys aus Git
+
+Die Netlify-Konfiguration liegt in `../netlify.toml`. Sie verwendet
+`KreuzFinder/` als Basisverzeichnis und veröffentlicht `build/web/`. Verbinde
+das GitHub-Repository `bmkellerer/KreuzFinder` in Netlify mit dem Branch `main`
+und hinterlege unter den Umgebungsvariablen der Site:
+
+- `SUPABASE_URL`: `https://rtlyzuqrkhtrsmawadmi.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY`: der aktive Publishable Key aus Supabase
+- `KREUZFINDER_BASE_URL`: `https://kreuzfinder.netlify.app`
+
+Netlify installiert Flutter 3.50.3 über `netlify-build.sh`, baut die Web-App
+und veröffentlicht sie nach jedem Push. Der Build benötigt beim ersten Lauf
+einen großen Flutter-SDK-Download; spätere Builds verwenden den Netlify-Cache.
+Der Publishable Key ist für Client-Apps vorgesehen. Verwende niemals einen
+Secret- oder Service-Role-Key.
 
 Die Web-Version speichert SQLite-Daten mit SQLite/WebAssembly in IndexedDB;
 Fotos und historische Dokumente liegen separat in IndexedDB. Browserdaten sind an Browserprofil und

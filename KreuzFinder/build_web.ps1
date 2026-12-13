@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$siteName = 'simple-website-8e1467'
+$siteName = 'kreuzfinder'
 $supabaseUrl = 'https://rtlyzuqrkhtrsmawadmi.supabase.co'
 $publishableKey = 'sb_publishable_7sqiCtbsECaBMxSlQK8Wug_EOFZPaVj'
 
